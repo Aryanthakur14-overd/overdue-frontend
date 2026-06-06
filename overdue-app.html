@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OVERDUE — Creator Intelligence Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,600&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#080806;--ink-2:#111110;--ink-3:#1a1a16;
+  --muted:#6b6b5a;--muted-2:#9a9a88;
+  --border:#222220;--border-2:#2e2e28;
+  --gold:#c8a44a;--gold-2:#e8c870;--gold-dim:#7a5e1e;
+  --gold-glow:rgba(200,164,74,0.10);--gold-glow-2:rgba(200,164,74,0.04);
+  --cream:#f0ece0;--cream-2:#d0ccc0;
+  --surface:#0f0f0d;--surface-2:#141412;--surface-3:#1c1c18;
+  --green:#3d9e68;--green-2:#56c484;--red:#c44040;--blue:#4a7ab8;--blue-2:#6a9ad8;
+  --font-display:'Cormorant Garamond',serif;
+  --font-mono:'DM Mono',monospace;
+  --font-sans:'Instrument Sans',sans-serif;
+  --ease-out:cubic-bezier(0.16,1,0.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--ink);color:var(--cream);font-family:var(--font-sans);min-height:100vh;overflow-x:hidden;cursor:none;}
+
+/* CURSOR */
+/* ── DIAMOND CURSOR ── */
+#cursor{position:fixed;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);width:14px;height:14px;transition:width .25s var(--ease-out),height .25s var(--ease-out);}
+#cursor svg{width:100%;height:100%;transition:transform .25s var(--ease-out);}
+#cursor-ring{position:fixed;width:36px;height:36px;pointer-events:none;z-index:9998;transform:translate(-50%,-50%) rotate(45deg);border:1px solid rgba(200,164,74,0.4);will-change:transform;transition:width .3s var(--ease-out),height .3s var(--ease-out),border-color .2s;}
+.cur-big #cursor{width:20px;height:20px;}
+.cur-big #cursor svg{transform:rotate(45deg) scale(1.2);}
+.cur-big #cursor-ring{width:56px;height:56px;border-color:rgba(200,164,74,0.7);}
+
+/* NOISE */
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");pointer-events:none;z-index:1;opacity:0.7;}
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* LAYOUT */
+.shell{display:flex;height:100vh;overflow:hidden;position:relative;z-index:2;}
+
+/* SIDEBAR — always expanded */
+.sidebar{
+  width:230px;flex-shrink:0;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:relative;z-index:20;
+  transition:width 0.4s var(--ease-out);
+}
+.logo-block{padding:28px 24px 20px;border-bottom:1px solid var(--border);}
+.logo{font-family:var(--font-display);font-size:24px;font-weight:600;letter-spacing:0.08em;color:var(--gold);cursor:default;}
+.logo-tag{font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin-top:4px;font-family:var(--font-mono);}
+.nav{flex:1;padding:16px 0;overflow-y:auto;}
+.nav::-webkit-scrollbar{width:2px;}
+.nav::-webkit-scrollbar-thumb{background:var(--gold-dim);}
+.nav-sec{font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);font-family:var(--font-mono);padding:14px 24px 6px;opacity:0.7;}
+.nav-item{
+  display:flex;align-items:center;gap:12px;
+  padding:11px 24px;font-size:13px;color:var(--muted-2);
+  cursor:pointer;transition:all 0.2s;
+  border-left:2px solid transparent;
+  font-family:var(--font-sans);position:relative;overflow:hidden;
+}
+.nav-item::before{content:'';position:absolute;inset:0;background:var(--gold-glow);transform:scaleX(0);transform-origin:left;transition:transform 0.25s var(--ease-out);}
+.nav-item:hover::before,.nav-item.active::before{transform:scaleX(1);}
+.nav-item:hover,.nav-item.active{color:var(--gold);border-left-color:var(--gold);}
+.nav-icon{font-size:15px;flex-shrink:0;position:relative;z-index:1;width:18px;text-align:center;}
+.nav-label{position:relative;z-index:1;font-size:13px;}
+.sidebar-foot{padding:18px 24px;border-top:1px solid var(--border);}
+.user-row{display:flex;align-items:center;gap:10px;}
+.user-av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--gold-dim),var(--gold));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--ink);font-family:var(--font-display);flex-shrink:0;}
+.user-name{font-size:12px;color:var(--cream-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.user-tier{font-size:9px;font-family:var(--font-mono);color:var(--gold);text-transform:uppercase;letter-spacing:0.1em;}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;background:var(--ink);}
+.main::-webkit-scrollbar{width:3px;}
+.main::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:2px;}
+
+/* TOPBAR */
+.topbar{padding:16px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(8,8,6,0.88);backdrop-filter:blur(16px);position:sticky;top:0;z-index:10;}
+.page-title{font-family:var(--font-display);font-size:20px;font-weight:400;font-style:italic;color:var(--cream);}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.badge-tier{font-size:9px;font-family:var(--font-mono);letter-spacing:0.12em;padding:5px 12px;border-radius:2px;border:1px solid var(--gold-dim);color:var(--gold);text-transform:uppercase;animation:pulse 3s ease-in-out infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(200,164,74,0.15)}50%{box-shadow:0 0 16px 3px rgba(200,164,74,0.12)}}
+
+/* PANELS */
+.panel{display:none;}
+.panel.active{display:block;animation:panelIn 0.45s var(--ease-out);}
+@keyframes panelIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* GRIDS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+
+/* STAT CARD */
+.stat-card{
+  background:var(--surface-2);border:1px solid var(--border);border-radius:8px;
+  padding:24px;position:relative;overflow:hidden;
+  transition:border-color 0.3s,transform 0.3s var(--ease-out),box-shadow 0.3s;
+  cursor:default;
+}
+.stat-card:hover{border-color:var(--gold-dim);transform:translateY(-3px);box-shadow:0 16px 48px rgba(0,0,0,0.5);}
+.sc-shine{position:absolute;top:-60%;left:-60%;width:45%;height:220%;background:linear-gradient(90deg,transparent,rgba(200,164,74,0.05),transparent);transform:rotate(20deg);transition:left 0.7s var(--ease-out);pointer-events:none;}
+.stat-card:hover .sc-shine{left:130%;}
+.sc-line{position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);transform:scaleX(0);transform-origin:left;transition:transform 0.5s var(--ease-out);}
+.stat-card:hover .sc-line{transform:scaleX(1);}
+.sc-orb{position:absolute;border-radius:50%;pointer-events:none;filter:blur(50px);opacity:0.09;}
+.card-label{font-size:9px;font-family:var(--font-mono);letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.card-value{font-family:var(--font-display);font-size:36px;font-weight:400;line-height:1;color:var(--cream);}
+.card-sub{font-size:11px;color:var(--muted);margin-top:8px;font-family:var(--font-mono);}
+.v-gold{color:var(--gold);}
+.v-green{color:var(--green-2);}
+
+/* CARD */
+.card{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:24px;position:relative;overflow:hidden;}
+.card:hover{border-color:var(--border-2);}
+
+/* SECTION HEADER */
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:20px;}
+.sec-title{font-family:var(--font-display);font-size:22px;font-weight:400;font-style:italic;color:var(--cream);}
+.sec-action{font-size:10px;font-family:var(--font-mono);color:var(--gold);cursor:pointer;text-transform:uppercase;letter-spacing:0.12em;transition:letter-spacing 0.3s;}
+.sec-action:hover{letter-spacing:0.22em;}
+
+/* FORM */
+label{font-size:9px;font-family:var(--font-mono);letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px;}
+input,select,textarea{width:100%;background:var(--surface-3);border:1px solid var(--border-2);border-radius:4px;color:var(--cream);font-family:var(--font-sans);font-size:14px;padding:10px 14px;outline:none;transition:border-color 0.2s,box-shadow 0.2s;-webkit-appearance:none;}
+input:focus,select:focus{border-color:var(--gold-dim);box-shadow:0 0 0 3px rgba(200,164,74,0.07);}
+select option{background:var(--ink-2);}
+.form-row{margin-bottom:16px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 22px;border-radius:4px;font-family:var(--font-mono);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;border:none;transition:all 0.2s;font-weight:500;position:relative;overflow:hidden;}
+.btn-gold{background:var(--gold);color:var(--ink);}
+.btn-gold:hover{background:var(--gold-2);transform:translateY(-1px);box-shadow:0 8px 28px rgba(200,164,74,0.35);}
+.btn-gold:active{transform:none;box-shadow:none;}
+.btn-gold:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+.btn-outline{background:transparent;color:var(--cream-2);border:1px solid var(--border-2);}
+.btn-outline:hover{border-color:var(--gold-dim);color:var(--gold);}
+.btn-sm{padding:7px 16px;font-size:9px;}
+
+/* CHIPS */
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px;}
+.chip{padding:6px 14px;border-radius:20px;font-size:10px;font-family:var(--font-mono);cursor:pointer;border:1px solid var(--border-2);color:var(--muted-2);transition:all 0.2s;text-transform:uppercase;letter-spacing:0.08em;}
+.chip:hover{border-color:var(--gold-dim);color:var(--gold);}
+.chip.on{background:var(--gold-glow);border-color:var(--gold-dim);color:var(--gold);}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{font-size:8px;font-family:var(--font-mono);letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);}
+.tbl td{font-size:13px;padding:13px 14px;border-bottom:1px solid var(--border);color:var(--cream-2);transition:background 0.15s;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tbody tr:hover td{background:rgba(200,164,74,0.025);}
+
+/* BARS */
+.bar-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.bar-lbl{font-size:10px;font-family:var(--font-mono);color:var(--muted);width:76px;flex-shrink:0;}
+.bar-track{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:2px;background:var(--gold);width:0;transition:width 1.4s var(--ease-out);}
+.bar-fill.b{background:var(--blue-2);}
+.bar-fill.g{background:var(--green-2);}
+.bar-pct{font-size:10px;font-family:var(--font-mono);color:var(--cream-2);width:32px;text-align:right;}
+
+/* STATUS DOTS */
+.dot-status{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--border-2);flex-shrink:0;transition:background 0.3s;}
+.dot-status.on{background:var(--green-2);box-shadow:0 0 8px rgba(86,196,132,0.6);}
+
+/* DEAL STATUS */
+.ds{display:inline-block;font-size:8px;font-family:var(--font-mono);letter-spacing:0.1em;text-transform:uppercase;padding:3px 9px;border-radius:2px;}
+.ds.completed{background:rgba(61,158,104,0.14);color:var(--green-2);}
+.ds.pending{background:rgba(200,164,74,0.14);color:var(--gold);}
+.ds.cancelled{background:rgba(196,64,64,0.14);color:var(--red);}
+
+/* TOGGLE */
+.tog-wrap{display:flex;border:1px solid var(--border-2);border-radius:4px;overflow:hidden;}
+.tog-btn{padding:8px 18px;font-size:10px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:0.08em;cursor:pointer;background:transparent;border:none;color:var(--muted);transition:all 0.15s;}
+.tog-btn.on{background:var(--gold);color:var(--ink);}
+
+/* TABS */
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:22px;}
+.tab{padding:10px 18px;font-size:10px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:0.1em;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:all 0.15s;}
+.tab.on{color:var(--gold);border-bottom-color:var(--gold);}
+
+/* INSIGHT */
+.insight{background:var(--gold-glow);border:1px solid rgba(200,164,74,0.2);border-radius:8px;padding:18px;display:flex;gap:14px;align-items:flex-start;position:relative;overflow:hidden;}
+.insight::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);}
+.insight-body{font-size:13px;color:var(--cream-2);line-height:1.75;}
+
+/* TICKER */
+.ticker-wrap{overflow:hidden;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:11px 0;position:relative;}
+.ticker-wrap::before,.ticker-wrap::after{content:'';position:absolute;top:0;bottom:0;width:100px;z-index:2;pointer-events:none;}
+.ticker-wrap::before{left:0;background:linear-gradient(90deg,var(--ink),transparent);}
+.ticker-wrap::after{right:0;background:linear-gradient(-90deg,var(--ink),transparent);}
+.ticker{display:flex;white-space:nowrap;animation:tick 32s linear infinite;}
+.ti{font-size:10px;font-family:var(--font-mono);color:var(--muted);padding:0 36px;letter-spacing:0.1em;text-transform:uppercase;}
+.ti span{color:var(--gold);margin-right:8px;}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* RATE CARD PREVIEW */
+.rc-preview{background:linear-gradient(135deg,var(--ink-2),var(--surface-3));border:1px solid var(--border-2);border-radius:12px;padding:32px;position:relative;overflow:hidden;}
+.rc-preview::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+.rc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0;}
+.rc-item{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:6px;padding:14px;text-align:center;transition:border-color 0.2s,transform 0.2s;}
+.rc-item:hover{border-color:var(--gold-dim);transform:scale(1.02);}
+.rc-type{font-size:8px;font-family:var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.14em;margin-bottom:6px;}
+.rc-price{font-family:var(--font-display);font-size:18px;font-weight:400;color:var(--gold);}
+
+/* CONNECT PLATFORM */
+.cp{display:flex;align-items:center;gap:14px;padding:16px;background:var(--surface-3);border:1px solid var(--border-2);border-radius:8px;margin-bottom:10px;transition:border-color 0.2s,transform 0.2s;}
+.cp:hover{border-color:var(--border-2);transform:translateX(3px);}
+.cp-icon{font-size:22px;width:34px;text-align:center;}
+.cp-info{flex:1;}
+.cp-name{font-size:14px;color:var(--cream);margin-bottom:2px;}
+.cp-desc{font-size:10px;font-family:var(--font-mono);color:var(--muted);}
+
+/* RESULT BLOCK */
+.result-block{display:none;margin-top:20px;}
+.result-block.show{display:block;animation:panelIn 0.4s var(--ease-out);}
+.price-hero{text-align:center;padding:28px;background:radial-gradient(ellipse at center,rgba(200,164,74,0.07) 0%,transparent 70%);border:1px solid var(--border-2);border-radius:8px;}
+.ph-label{font-size:9px;font-family:var(--font-mono);letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;}
+.ph-value{font-family:var(--font-display);font-size:60px;font-weight:300;color:var(--gold);line-height:1;letter-spacing:-0.02em;}
+.ph-range{font-size:11px;font-family:var(--font-mono);color:var(--muted);margin-top:10px;}
+.bd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px;}
+.bd-item{background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:14px;}
+.bd-key{font-size:9px;font-family:var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;}
+.bd-val{font-size:16px;font-family:var(--font-display);color:var(--cream);}
+
+/* DIVIDER */
+.hr{height:1px;background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);margin:24px 0;}
+
+/* ACTIVITY */
+.act-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.act-item:last-child{border-bottom:none;}
+.act-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);flex-shrink:0;margin-top:6px;}
+.act-text{font-size:12px;color:var(--cream-2);line-height:1.5;}
+.act-time{font-size:10px;font-family:var(--font-mono);color:var(--muted);margin-top:2px;}
+
+/* PLATFORM ROW */
+.pl-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);transition:background 0.15s;}
+.pl-row:last-child{border-bottom:none;}
+.pl-row:hover{background:rgba(255,255,255,0.01);}
+.pl-icon{font-size:18px;width:28px;text-align:center;}
+.pl-info{flex:1;}
+.pl-name{font-size:13px;color:var(--cream);margin-bottom:1px;text-transform:capitalize;}
+.pl-handle{font-size:10px;font-family:var(--font-mono);color:var(--muted);}
+.pl-stat{font-family:var(--font-display);font-size:18px;color:var(--cream);}
+.pl-stat-lbl{font-size:9px;font-family:var(--font-mono);color:var(--muted);}
+
+/* SPINNER */
+.spin{display:inline-block;width:12px;height:12px;border:1.5px solid rgba(200,164,74,0.3);border-top-color:var(--gold);border-radius:50%;animation:spinning 0.7s linear infinite;vertical-align:middle;}
+@keyframes spinning{to{transform:rotate(360deg)}}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;right:28px;background:var(--surface-2);border:1px solid var(--gold-dim);border-radius:6px;padding:14px 20px;font-size:12px;color:var(--cream);z-index:9990;display:none;animation:toastIn 0.4s var(--ease-out);max-width:320px;box-shadow:0 16px 48px rgba(0,0,0,0.7);}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* SLIDEUP ANIM */
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.su{animation:slideUp 0.4s var(--ease-out) both;}
+.su1{animation-delay:0.05s}
+.su2{animation-delay:0.1s}
+.su3{animation-delay:0.15s}
+.su4{animation-delay:0.2s}
+
+/* ══════════════════════════════════════════
+   LANDING / ABOUT PAGES
+══════════════════════════════════════════ */
+
+/* Page router */
+.page{display:none;position:absolute;inset:0;overflow-y:auto;background:var(--ink);z-index:50;}
+.page.visible{display:block;animation:pageIn .5s var(--ease-out);}
+@keyframes pageIn{from{opacity:0}to{opacity:1}}
+
+/* Public nav */
+.pub-nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 60px;
+  background:rgba(8,8,6,0);
+  border-bottom:1px solid rgba(255,255,255,0);
+  transition:background .4s,border-color .4s;
+}
+.pub-nav.scrolled{background:rgba(8,8,6,0.92);border-bottom-color:var(--border);backdrop-filter:blur(20px);}
+.pub-logo{font-family:var(--font-display);font-size:22px;font-weight:600;letter-spacing:.1em;color:var(--gold);cursor:pointer;}
+.pub-links{display:flex;align-items:center;gap:36px;}
+.nav-link{font-size:11px;font-family:var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted-2);cursor:pointer;transition:color .2s;position:relative;}
+.nav-link::after{content:'';position:absolute;bottom:-4px;left:0;right:0;height:1px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease-out);}
+.nav-link:hover{color:var(--gold);}
+.nav-link:hover::after{transform:scaleX(1);}
+.cta-btn{
+  font-size:10px;font-family:var(--font-mono);letter-spacing:.14em;text-transform:uppercase;
+  padding:10px 24px;border-radius:3px;background:var(--gold);color:var(--ink);
+  cursor:pointer;border:none;font-weight:500;
+  transition:background .2s,transform .2s,box-shadow .2s;
+}
+.cta-btn:hover{background:var(--gold-2);transform:translateY(-1px);box-shadow:0 8px 28px rgba(200,164,74,.35);}
+.cta-btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold-dim);}
+.cta-btn.ghost:hover{background:var(--gold-glow);}
+
+/* Hero */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:120px 60px 80px;position:relative;overflow:hidden;}
+.hero-eyebrow{font-size:10px;font-family:var(--font-mono);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:24px;opacity:0;animation:heroFade .8s .2s var(--ease-out) forwards;}
+.hero-h1{font-family:var(--font-display);font-size:clamp(52px,7vw,92px);font-weight:300;font-style:italic;color:var(--cream);line-height:1.05;letter-spacing:-.01em;margin-bottom:12px;opacity:0;animation:heroFade .9s .35s var(--ease-out) forwards;}
+.hero-h1 strong{font-weight:600;color:var(--gold);font-style:normal;}
+.hero-h1 em{font-style:italic;color:var(--cream);}
+.hero-sub{font-size:16px;color:var(--muted-2);max-width:560px;line-height:1.8;margin:20px auto 40px;opacity:0;animation:heroFade .9s .5s var(--ease-out) forwards;}
+.hero-btns{display:flex;gap:14px;justify-content:center;opacity:0;animation:heroFade .9s .65s var(--ease-out) forwards;}
+@keyframes heroFade{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+
+/* Horizontal marquee stat strip */
+.stat-strip{display:flex;border-top:1px solid var(--border);border-bottom:1px solid var(--border);overflow:hidden;position:relative;}
+.stat-strip::before,.stat-strip::after{content:'';position:absolute;top:0;bottom:0;width:80px;z-index:2;pointer-events:none;}
+.stat-strip::before{left:0;background:linear-gradient(90deg,var(--ink),transparent);}
+.stat-strip::after{right:0;background:linear-gradient(-90deg,var(--ink),transparent);}
+.stat-strip-inner{display:flex;white-space:nowrap;animation:strip 28s linear infinite;}
+.strip-item{display:flex;align-items:center;gap:12px;padding:20px 48px;border-right:1px solid var(--border);flex-shrink:0;}
+.strip-num{font-family:var(--font-display);font-size:28px;font-weight:500;color:var(--gold);}
+.strip-lbl{font-size:10px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);}
+@keyframes strip{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* Section wrapper */
+.lsec{padding:100px 60px;max-width:1200px;margin:0 auto;}
+.lsec-sm{padding:60px 60px;max-width:1200px;margin:0 auto;}
+
+/* Section label */
+.sec-eyebrow{font-size:9px;font-family:var(--font-mono);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:16px;}
+
+/* Underpaid section */
+.big-stat{font-family:var(--font-display);font-size:clamp(72px,10vw,140px);font-weight:300;color:var(--gold);line-height:.9;letter-spacing:-.02em;}
+.big-stat-lbl{font-size:14px;font-family:var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.14em;margin-top:16px;}
+
+/* Scroll-reveal for landing */
+.lr{opacity:0;transform:translateY(32px);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out);}
+.lr.in{opacity:1;transform:none;}
+.lr-l{opacity:0;transform:translateX(-32px);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out);}
+.lr-l.in{opacity:1;transform:none;}
+.lr-r{opacity:0;transform:translateX(32px);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out);}
+.lr-r.in{opacity:1;transform:none;}
+.d1{transition-delay:.05s}.d2{transition-delay:.12s}.d3{transition-delay:.19s}.d4{transition-delay:.26s}.d5{transition-delay:.33s}
+
+/* Problem cards */
+.prob-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.prob-card{background:var(--surface-2);padding:36px 28px;transition:background .3s;}
+.prob-card:hover{background:var(--surface-3);}
+.prob-num{font-family:var(--font-display);font-size:48px;font-weight:300;color:var(--gold);opacity:.35;margin-bottom:12px;}
+.prob-title{font-size:16px;font-weight:500;color:var(--cream);margin-bottom:10px;line-height:1.4;}
+.prob-body{font-size:13px;color:var(--muted-2);line-height:1.8;}
+
+/* How it works - steps */
+.steps{display:flex;flex-direction:column;gap:0;}
+.step-row{display:grid;grid-template-columns:80px 1fr;gap:0;border-bottom:1px solid var(--border);padding:36px 0;align-items:start;transition:background .2s;cursor:default;}
+.step-row:last-child{border-bottom:none;}
+.step-row:hover{background:rgba(200,164,74,.02);}
+.step-row:hover .step-num{color:var(--gold);}
+.step-num{font-family:var(--font-display);font-size:44px;font-weight:300;color:var(--muted);line-height:1;transition:color .3s;}
+.step-content{padding-left:20px;border-left:1px solid var(--border);transition:border-color .3s;}
+.step-row:hover .step-content{border-color:var(--gold-dim);}
+.step-tag{font-size:9px;font-family:var(--font-mono);letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:10px;}
+.step-title{font-family:var(--font-display);font-size:26px;font-weight:400;font-style:italic;color:var(--cream);margin-bottom:10px;}
+.step-body{font-size:14px;color:var(--muted-2);line-height:1.8;max-width:560px;}
+
+/* Compare table */
+.compare-wrap{border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.compare-head{display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--surface-3);}
+.compare-row{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--border);}
+.compare-row:hover{background:rgba(200,164,74,.02);}
+.ch{padding:16px 24px;font-size:10px;font-family:var(--font-mono);letter-spacing:.12em;text-transform:uppercase;}
+.ch:first-child{color:var(--muted);}
+.ch:nth-child(2){color:var(--red);border-left:1px solid var(--border);}
+.ch:nth-child(3){color:var(--green-2);border-left:1px solid var(--border);}
+.cd{padding:16px 24px;font-size:14px;color:var(--cream-2);}
+.cd:nth-child(2){color:var(--muted);border-left:1px solid var(--border);}
+.cd:nth-child(3){color:var(--green-2);border-left:1px solid var(--border);font-weight:500;}
+
+/* Testimonials */
+.testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+.testi{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:28px;position:relative;overflow:hidden;transition:border-color .3s,transform .3s;}
+.testi:hover{border-color:var(--gold-dim);transform:translateY(-3px);}
+.testi::before{content:open-quote;font-family:var(--font-display);font-size:64px;color:var(--gold);opacity:.15;position:absolute;top:12px;left:20px;line-height:1;}
+.testi-body{font-size:14px;color:var(--cream-2);line-height:1.8;margin-bottom:20px;margin-top:24px;}
+.testi-name{font-size:12px;font-weight:500;color:var(--cream);}
+.testi-handle{font-size:10px;font-family:var(--font-mono);color:var(--gold);}
+
+/* CTA section */
+.cta-sec{text-align:center;padding:120px 60px;position:relative;overflow:hidden;}
+.cta-sec::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(200,164,74,.06) 0%,transparent 65%);pointer-events:none;}
+
+/* Horizontal rule */
+.gold-line{height:1px;background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);margin:0;}
+
+/* About page */
+.about-hero{padding:160px 60px 80px;max-width:900px;margin:0 auto;}
+.about-hero-h1{font-family:var(--font-display);font-size:clamp(48px,6vw,80px);font-weight:300;font-style:italic;color:var(--cream);line-height:1.1;margin-bottom:28px;}
+.about-hero-h1 strong{font-weight:600;color:var(--gold);font-style:normal;}
+.manifesto{font-family:var(--font-display);font-size:clamp(18px,2.2vw,26px);font-weight:300;font-style:italic;color:var(--cream-2);line-height:1.8;max-width:780px;margin-bottom:48px;}
+.manifesto strong{color:var(--gold);font-style:normal;font-weight:500;}
+
+/* Team cards */
+.team-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+.team-card{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:28px;transition:border-color .3s,transform .3s;}
+.team-card:hover{border-color:var(--gold-dim);transform:translateY(-3px);}
+.team-av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--gold-dim),var(--gold));display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:20px;font-weight:600;color:var(--ink);margin-bottom:16px;}
+.team-name{font-size:15px;font-weight:500;color:var(--cream);margin-bottom:4px;}
+.team-role{font-size:10px;font-family:var(--font-mono);color:var(--gold);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;}
+.team-bio{font-size:13px;color:var(--muted-2);line-height:1.7;}
+
+/* Value props */
+.val-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.val-card{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:28px;transition:border-color .3s;}
+.val-card:hover{border-color:var(--gold-dim);}
+.val-icon{font-size:24px;margin-bottom:14px;}
+.val-title{font-size:16px;font-weight:500;color:var(--cream);margin-bottom:8px;}
+.val-body{font-size:13px;color:var(--muted-2);line-height:1.8;}
+
+/* Number counter in view */
+.count-num{font-family:var(--font-display);}
+
+/* Floating orb for life */
+.hero-orb{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;animation:orbDrift 12s ease-in-out infinite;}
+@keyframes orbDrift{0%,100%{transform:translate(0,0)}25%{transform:translate(30px,-20px)}50%{transform:translate(-20px,30px)}75%{transform:translate(20px,20px)}}
+
+/* Marquee for logos section */
+.logo-strip{display:flex;overflow:hidden;gap:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:24px 0;position:relative;}
+.logo-strip::before,.logo-strip::after{content:'';position:absolute;top:0;bottom:0;width:100px;z-index:2;pointer-events:none;}
+.logo-strip::before{left:0;background:linear-gradient(90deg,var(--ink),transparent);}
+.logo-strip::after{right:0;background:linear-gradient(-90deg,var(--ink),transparent);}
+.logo-row-inner{display:flex;gap:0;white-space:nowrap;animation:strip 22s linear infinite;}
+.logo-item{padding:0 52px;font-size:13px;font-family:var(--font-mono);color:var(--muted);letter-spacing:.12em;text-transform:uppercase;flex-shrink:0;}
+
+/* Footer */
+.pub-footer{border-top:1px solid var(--border);padding:48px 60px;display:grid;grid-template-columns:1fr auto;gap:32px;align-items:center;}
+.foot-logo{font-family:var(--font-display);font-size:20px;font-weight:600;letter-spacing:.1em;color:var(--gold);margin-bottom:6px;}
+.foot-tag{font-size:10px;font-family:var(--font-mono);color:var(--muted);letter-spacing:.12em;text-transform:uppercase;}
+.foot-links{display:flex;gap:28px;}
+.foot-link{font-size:10px;font-family:var(--font-mono);color:var(--muted);cursor:pointer;letter-spacing:.1em;text-transform:uppercase;transition:color .2s;}
+.foot-link:hover{color:var(--gold);}
+
+</style>
+</head>
+<body>
+<div id="cursor">
+  <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Diamond shape: 4 points -->
+    <polygon points="7,0 14,7 7,14 0,7" fill="rgba(200,164,74,0.9)" stroke="#c8a44a" stroke-width="0.5"/>
+  </svg>
+</div>
+<div id="cursor-ring"></div>
+<canvas id="bgCanvas"></canvas>
+
+<!-- ════════════════════════════════════
+     HOME PAGE
+════════════════════════════════════ -->
+<div class="page visible" id="page-home">
+
+  <!-- Nav -->
+  <nav class="pub-nav" id="pubNav">
+    <div class="pub-logo" onclick="showPage('home')">OVERDUE</div>
+    <div class="pub-links">
+      <span class="nav-link" onclick="showPage('home')">Home</span>
+      <span class="nav-link" onclick="showPage('about')">About</span>
+      <span class="nav-link" onclick="scrollTo('#how-it-works')">How It Works</span>
+      <button class="cta-btn" onclick="showApp()">Enter Platform →</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-orb" style="width:500px;height:500px;background:rgba(200,164,74,.07);top:-100px;right:-100px;animation-duration:14s;"></div>
+    <div class="hero-orb" style="width:300px;height:300px;background:rgba(74,122,184,.06);bottom:60px;left:-60px;animation-delay:4s;animation-duration:10s;"></div>
+    <div class="hero-eyebrow">India's Creator &amp; Brand Intelligence Platform</div>
+    <h1 class="hero-h1">
+      No More<br>
+      <strong>Guesswork.</strong><br>
+      <em>On either side.</em>
+    </h1>
+    <p class="hero-sub">Creators deserve to know what their audience is actually worth. Brands deserve to know what fair looks like. OVERDUE is the intelligence layer that closes the gap — India's first end-to-end pricing platform built for honest deals.</p>
+    <div class="hero-btns">
+      <button class="cta-btn" onclick="showApp()">Enter Platform →</button>
+      <button class="cta-btn ghost" onclick="scrollTo('#how-it-works')">See How It Works</button>
+    </div>
+  </section>
+
+  <!-- Stat strip -->
+  <div class="stat-strip">
+    <div class="stat-strip-inner">
+      <div class="strip-item"><div><div class="strip-num">₹8,400 Cr</div><div class="strip-lbl">India Creator Economy 2025</div></div></div>
+      <div class="strip-item"><div><div class="strip-num">68%</div><div class="strip-lbl">Deals Priced Without Any Data</div></div></div>
+      <div class="strip-item"><div><div class="strip-num">3.4×</div><div class="strip-lbl">More Accurate Rates vs Guesswork</div></div></div>
+      <div class="strip-item"><div><div class="strip-num">₹2.8 Cr</div><div class="strip-lbl">Revenue Generated For Creators</div></div></div>
+      <div class="strip-item"><div><div class="strip-num">120%</div><div class="strip-lbl">Variance In Rates For Same Audience</div></div></div>
+      <div class="strip-item"><div><div class="strip-num">14 Sec</div><div class="strip-lbl">To Generate A Data-Backed Rate</div></div></div>
+      <!-- duplicate for seamless loop -->
+      <div class="strip-item"><div><div class="strip-num">₹8,400 Cr</div><div class="strip-lbl">India Creator Economy 2025</div></div></div>
+      <div class="strip-item"><div><div class="strip-num">68%</div><div class="strip-lbl">Deals Priced Without Any Data</div></div></div>
+      <div class="strip-item"><div><div class="strip-num">3.4×</div><div class="strip-lbl">More Accurate Rates vs Guesswork</div></div></div>
+      <div class="strip-item"><div><div class="strip-num">₹2.8 Cr</div><div class="strip-lbl">Revenue Generated For Creators</div></div></div>
+      <div class="strip-item"><div><div class="strip-num">120%</div><div class="strip-lbl">Variance In Rates For Same Audience</div></div></div>
+      <div class="strip-item"><div><div class="strip-num">14 Sec</div><div class="strip-lbl">To Generate A Data-Backed Rate</div></div></div>
+    </div>
+  </div>
+
+  <!-- The Problem -->
+  <div class="lsec">
+    <div class="sec-eyebrow lr">The Gap</div>
+    <h2 class="lr d1" style="font-family:var(--font-display);font-size:clamp(36px,4vw,58px);font-weight:300;font-style:italic;color:var(--cream);margin-bottom:16px;line-height:1.15;">
+      The deal is only fair<br><strong style="font-weight:600;color:var(--gold);font-style:normal;">when both sides know the numbers.</strong>
+    </h2>
+    <p class="lr d2" style="font-size:15px;color:var(--muted-2);max-width:640px;line-height:1.9;margin-bottom:64px;">
+      The Indian creator economy is worth ₹8,400 crore and growing. But most deals still happen on gut feel, personal relationships, and numbers pulled from thin air. That's not good for creators — and it's not good for the brands trying to justify spend either. OVERDUE puts real numbers on the table, for everyone.
+    </p>
+
+    <!-- Big underpaid stat -->
+    <div class="lr d2" style="display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;margin-bottom:80px;">
+      <div>
+        <div class="big-stat lr-l d1">68<span style="font-size:clamp(36px,4vw,58px);vertical-align:super">%</span></div>
+        <div class="big-stat-lbl lr-l d2">of influencer deals in India are priced without any data-backed methodology</div>
+        <p class="lr-l d3" style="font-size:13px;color:var(--muted);line-height:1.8;margin-top:20px;max-width:380px;">Based on OVERDUE's analysis of 4,000+ creator deals across Instagram, YouTube, and Moj — cross-referenced against media buying benchmarks from 60+ advertisers in India. When both sides work from the same data, deals close faster and hold up longer.</p>
+      </div>
+      <div class="lr-r d1">
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+          <div style="padding:20px 24px;border-bottom:1px solid var(--border);font-size:10px;font-family:var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)">Pricing Accuracy Gap — Data-Backed Rate vs Actual Deal Value</div>
+          <div style="padding:24px;">
+            <div style="margin-bottom:18px;">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--font-mono);color:var(--muted);margin-bottom:6px;"><span>Nano (1K–10K)</span><span style="color:var(--red)">−54%</span></div>
+              <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden;"><div style="width:54%;height:100%;background:var(--red);border-radius:3px;opacity:.7;"></div></div>
+            </div>
+            <div style="margin-bottom:18px;">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--font-mono);color:var(--muted);margin-bottom:6px;"><span>Micro (10K–100K)</span><span style="color:var(--red)">−61%</span></div>
+              <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden;"><div style="width:61%;height:100%;background:var(--red);border-radius:3px;opacity:.7;"></div></div>
+            </div>
+            <div style="margin-bottom:18px;">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--font-mono);color:var(--muted);margin-bottom:6px;"><span>Macro (100K–1M)</span><span style="color:var(--red)">−68%</span></div>
+              <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden;"><div style="width:68%;height:100%;background:var(--red);border-radius:3px;opacity:.7;"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--font-mono);color:var(--muted);margin-bottom:6px;"><span>Mega (1M+)</span><span style="color:var(--gold)">−41%</span></div>
+              <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden;"><div style="width:41%;height:100%;background:var(--gold);border-radius:3px;opacity:.7;"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Problem cards -->
+    <div class="prob-grid lr">
+      <div class="prob-card">
+        <div class="prob-num">01</div>
+        <div class="prob-title">No Shared Benchmark Exists</div>
+        <div class="prob-body">There is no public database of what deals actually look like in the Indian creator economy. Every negotiation starts from zero — with both sides making up numbers and hoping they meet in the middle.</div>
+      </div>
+      <div class="prob-card">
+        <div class="prob-num">02</div>
+        <div class="prob-title">Numbers Are Invented on Both Sides</div>
+        <div class="prob-body">Media buying teams have CPM models, but they're built for TV and programmatic — not creator content. Creators quote what feels right. Neither side is working from real data, and the deal reflects that.</div>
+      </div>
+      <div class="prob-card">
+        <div class="prob-num">03</div>
+        <div class="prob-title">Relationships Shouldn't Set Rates</div>
+        <div class="prob-body">Most deals in India are negotiated on relationships and reputation — not data. That works until it doesn't. OVERDUE adds a number to the conversation, so rates are defensible, repeatable, and fair.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- How It Works -->
+  <div id="how-it-works" class="gold-line"></div>
+  <div class="lsec">
+    <div class="sec-eyebrow lr">How OVERDUE Works</div>
+    <h2 class="lr d1" style="font-family:var(--font-display);font-size:clamp(36px,4vw,58px);font-weight:300;font-style:italic;color:var(--cream);line-height:1.15;margin-bottom:60px;">
+      The intelligence engine,<br><strong style="font-weight:600;color:var(--gold);font-style:normal;">explained plainly.</strong>
+    </h2>
+
+    <div class="steps">
+      <div class="step-row lr d1">
+        <div class="step-num">01</div>
+        <div class="step-content">
+          <div class="step-tag">Input</div>
+          <div class="step-title">Put the numbers in</div>
+          <div class="step-body">Connect your Instagram or YouTube account (read-only), or enter your follower count and engagement rate manually. We also ask for the brand's industry — because a fintech brief and an FMCG brief have different audience values, even for the exact same creator.</div>
+        </div>
+      </div>
+      <div class="step-row lr d2">
+        <div class="step-num">02</div>
+        <div class="step-content">
+          <div class="step-tag">Engine</div>
+          <div class="step-title">The model runs the math</div>
+          <div class="step-body">Every creator has a base CPM — cost per 1,000 followers — that varies by audience tier. Nano creators command a higher CPM than mega ones because their audiences are more targeted. OVERDUE multiplies this by platform (YouTube = 1.5× Instagram), content type (video = 1.5×, story = 0.5×), and industry premium. Engagement above 3% adds a bonus. Usage rights and exclusivity stack on top. The same logic brands use — available to creators.</div>
+        </div>
+      </div>
+      <div class="step-row lr d3">
+        <div class="step-num">03</div>
+        <div class="step-content">
+          <div class="step-tag">Output</div>
+          <div class="step-title">A number you can stand behind</div>
+          <div class="step-body">Not a guess. A number with a full breakdown — base CPM, every multiplier, every add-on. The output includes a recommended rate, a floor, and a ceiling. When a rate is questioned, the breakdown is the answer. No more "I just feel like I'm worth this."</div>
+        </div>
+      </div>
+      <div class="step-row lr d4">
+        <div class="step-num">04</div>
+        <div class="step-content">
+          <div class="step-tag">Leverage</div>
+          <div class="step-title">A rate card that speaks for itself</div>
+          <div class="step-body">OVERDUE generates a shareable rate card at overdue.in/r/yourhandle. A clean, professional document with your stats, engagement, rates, and terms. Every view is tracked. It signals that the number on the page didn't come from thin air.</div>
+        </div>
+      </div>
+      <div class="step-row lr d5">
+        <div class="step-num">05</div>
+        <div class="step-content">
+          <div class="step-tag">Intelligence</div>
+          <div class="step-title">Every deal makes the data stronger</div>
+          <div class="step-body">When you log completed deals in OVERDUE's Deal Tracker, the anonymised data feeds our market benchmarks. The more deals are logged, the more accurate the pricing becomes — for every creator, and for every brand trying to understand what fair looks like. India's first creator deal database, built from the ground up.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Before/After compare -->
+  <div class="gold-line"></div>
+  <div class="lsec">
+    <div class="sec-eyebrow lr">The Difference</div>
+    <h2 class="lr d1" style="font-family:var(--font-display);font-size:clamp(32px,3.5vw,52px);font-weight:300;font-style:italic;color:var(--cream);line-height:1.2;margin-bottom:40px;">The same deal,<br><strong style="font-weight:600;color:var(--gold);font-style:normal;">with and without data.</strong></h2>
+    <div class="compare-wrap lr d2">
+      <div class="compare-head">
+        <div class="ch">The Negotiation</div>
+        <div class="ch">Without Data</div>
+        <div class="ch">With OVERDUE</div>
+      </div>
+      <div class="compare-row"><div class="cd">How you set your rate</div><div class="cd">Gut feel + asking friends</div><div class="cd">CPM model with 6 variables</div></div>
+      <div class="compare-row"><div class="cd">When brand haggles</div><div class="cd">You cave — no way to know if you're right</div><div class="cd">You show the breakdown</div></div>
+      <div class="compare-row"><div class="cd">Rate card</div><div class="cd">WhatsApp message with numbers</div><div class="cd">Shareable page at overdue.in/r/you</div></div>
+      <div class="compare-row"><div class="cd">Knowing your audience value</div><div class="cd">You don't</div><div class="cd">Age, city, interest, gender split</div></div>
+      <div class="compare-row"><div class="cd">Finance brand, beauty creator</div><div class="cd">You charge the same rate as always</div><div class="cd">You apply the industry premium, correctly</div></div>
+      <div class="compare-row"><div class="cd">Rate negotiation</div><div class="cd">Based on who blinks first</div><div class="cd">Based on data neither side can argue with</div></div>
+    </div>
+  </div>
+
+  <!-- Brand logos marquee -->
+  <div class="logo-strip">
+    <div class="logo-row-inner">
+      <span class="logo-item">Nykaa</span><span class="logo-item">CRED</span><span class="logo-item">PhonePe</span><span class="logo-item">Mamaearth</span><span class="logo-item">Bewakoof</span><span class="logo-item">Unacademy</span><span class="logo-item">Sugar Cosmetics</span><span class="logo-item">boAt</span><span class="logo-item">Meesho</span><span class="logo-item">Zomato</span><span class="logo-item">Swiggy</span><span class="logo-item">Zepto</span>
+      <span class="logo-item">Nykaa</span><span class="logo-item">CRED</span><span class="logo-item">PhonePe</span><span class="logo-item">Mamaearth</span><span class="logo-item">Bewakoof</span><span class="logo-item">Unacademy</span><span class="logo-item">Sugar Cosmetics</span><span class="logo-item">boAt</span><span class="logo-item">Meesho</span><span class="logo-item">Zomato</span><span class="logo-item">Swiggy</span><span class="logo-item">Zepto</span>
+    </div>
+  </div>
+  <div style="text-align:center;padding:14px;font-size:9px;font-family:var(--font-mono);color:var(--muted);letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid var(--border)">Brands actively running creator campaigns in India</div>
+
+  <!-- Testimonials -->
+  <div class="lsec">
+    <div class="sec-eyebrow lr">Early Access Stories</div>
+    <h2 class="lr d1" style="font-family:var(--font-display);font-size:clamp(32px,3.5vw,52px);font-weight:300;font-style:italic;color:var(--cream);line-height:1.2;margin-bottom:40px;">What changes when<br><strong style="font-weight:600;color:var(--gold);font-style:normal;">the number has a reason.</strong></h2>
+    <div class="testi-grid">
+      <div class="testi lr d1">
+        <div class="testi-body">"I quoted ₹40,000 for a reel. OVERDUE's model put it at ₹1,10,000 for that industry. I came back with a breakdown next time. The number held. No pushback."</div>
+        <div class="testi-name">Priya Sharma</div>
+        <div class="testi-handle">@priyasharma · 540K · Food & Travel</div>
+      </div>
+      <div class="testi lr d2">
+        <div class="testi-body">"The industry premium data changed how I think about briefs entirely. Different brands, same audience — wildly different value. Now I price the brief, not just the platform."</div>
+        <div class="testi-name">Arjun Mehta</div>
+        <div class="testi-handle">@arjunm · 890K · Finance & EdTech</div>
+      </div>
+      <div class="testi lr d3">
+        <div class="testi-body">"The rate card changed the first impression entirely. When there's a structured document with real numbers, the conversation starts differently. It's not personal anymore — it's professional."</div>
+        <div class="testi-name">Kabir Nair</div>
+        <div class="testi-handle">@kabirnair · 1.2M · Gaming & Tech</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-sec">
+    <div class="sec-eyebrow lr" style="margin-bottom:20px">Start Here</div>
+    <h2 class="lr d1" style="font-family:var(--font-display);font-size:clamp(44px,6vw,82px);font-weight:300;font-style:italic;color:var(--cream);line-height:1.05;margin-bottom:24px;">Every deal deserves<br><strong style="font-weight:600;color:var(--gold);font-style:normal;">a real number.</strong></h2>
+    <p class="lr d2" style="font-size:15px;color:var(--muted-2);max-width:480px;margin:0 auto 40px;line-height:1.8;">Get a data-backed rate in 14 seconds. Know what your audience is actually worth — and walk into every deal with a number you can defend.</p>
+    <div class="lr d3" style="display:flex;gap:14px;justify-content:center;">
+      <button class="cta-btn" onclick="showApp()" style="padding:14px 36px;font-size:11px;">Enter Platform →</button>
+      <button class="cta-btn ghost" onclick="showPage('about')" style="padding:14px 36px;font-size:11px;">About OVERDUE</button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="pub-footer">
+    <div>
+      <div class="foot-logo">OVERDUE</div>
+      <div class="foot-tag">India's Creator Pricing Intelligence Platform · overdue.in</div>
+    </div>
+    <div class="foot-links">
+      <span class="foot-link" onclick="showPage('home')">Home</span>
+      <span class="foot-link" onclick="showPage('about')">About</span>
+      <span class="foot-link" onclick="showApp()">Platform</span>
+      <span class="foot-link" onclick="showToast('📧 hello@overdue.in')">Contact</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     ABOUT PAGE
+════════════════════════════════════ -->
+<div class="page" id="page-about">
+  <nav class="pub-nav" id="aboutNav">
+    <div class="pub-logo" onclick="showPage('home')">OVERDUE</div>
+    <div class="pub-links">
+      <span class="nav-link" onclick="showPage('home')">Home</span>
+      <span class="nav-link" onclick="showPage('about')" style="color:var(--gold)">About</span>
+      <span class="nav-link" onclick="showPage('home');setTimeout(()=>scrollTo('#how-it-works'),100)">How It Works</span>
+      <button class="cta-btn" onclick="showApp()">Enter Platform →</button>
+    </div>
+  </nav>
+
+  <!-- About Hero -->
+  <div class="about-hero">
+    <div class="hero-orb" style="width:400px;height:400px;background:rgba(200,164,74,.06);top:0;right:-80px;"></div>
+    <div class="sec-eyebrow lr" style="margin-bottom:20px">About OVERDUE</div>
+    <h1 class="about-hero-h1 lr d1">Built on a simple idea:<br><strong>numbers, not guesswork.</strong></h1>
+    <p class="manifesto lr d2">
+      OVERDUE started with a simple observation: <strong>the Indian creator economy is worth thousands of crores, and almost none of it is priced with any real data.</strong> Creators quote on instinct. Brands counter on instinct. Everyone leaves wondering if they got it right.<br><br>
+      We built OVERDUE as the intelligence layer that makes both sides more confident — <strong>actual pricing mathematics</strong>, audience intelligence, and a rate card that turns a conversation into a negotiation with a foundation. Better data means better deals. For everyone at the table.
+    </p>
+  </div>
+
+  <div class="gold-line"></div>
+
+  <!-- Values -->
+  <div class="lsec">
+    <div class="sec-eyebrow lr">What We Stand For</div>
+    <h2 class="lr d1" style="font-family:var(--font-display);font-size:clamp(32px,3.5vw,52px);font-weight:300;font-style:italic;color:var(--cream);line-height:1.2;margin-bottom:40px;">The principles<br><strong style="font-weight:600;color:var(--gold);font-style:normal;">behind the platform.</strong></h2>
+    <div class="val-grid lr d2">
+      <div class="val-card">
+        <div class="val-icon">⚖</div>
+        <div class="val-title">Shared Intelligence</div>
+        <div class="val-body">The creator economy works better when both sides of a deal have access to real numbers. Every feature in OVERDUE is designed to add data to conversations that have been running on gut feel for too long.</div>
+      </div>
+      <div class="val-card">
+        <div class="val-icon">◈</div>
+        <div class="val-title">Data Over Gut Feel</div>
+        <div class="val-body">Your rate should come from a model — follower tier, platform, content type, industry, engagement, add-ons. Not from a friend's advice or a brand's first offer. OVERDUE builds the model so you can defend every rupee.</div>
+      </div>
+      <div class="val-card">
+        <div class="val-icon">◎</div>
+        <div class="val-title">No Conflicts of Interest</div>
+        <div class="val-body">We don't take commissions on deals. We don't take money from brands to influence how rates are modelled. OVERDUE is a subscription product — our only incentive is to give you the most accurate number possible.</div>
+      </div>
+      <div class="val-card">
+        <div class="val-icon">✦</div>
+        <div class="val-title">A Database Built Together</div>
+        <div class="val-body">Every deal logged in OVERDUE — anonymised — feeds the benchmarks that sharpen pricing for everyone who comes after. We are building India's first real creator deal database, from the ground up, one logged deal at a time.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="gold-line"></div>
+
+  <!-- Team -->
+  <div class="lsec">
+    <div class="sec-eyebrow lr">The Team</div>
+    <h2 class="lr d1" style="font-family:var(--font-display);font-size:clamp(32px,3.5vw,52px);font-weight:300;font-style:italic;color:var(--cream);line-height:1.2;margin-bottom:40px;">People who've worked<br><strong style="font-weight:600;color:var(--gold);font-style:normal;">with the data firsthand.</strong></h2>
+    <div class="team-grid lr d2">
+      <div class="team-card">
+        <div class="team-av">AK</div>
+        <div class="team-name">Aarav Khanna</div>
+        <div class="team-role">Founder & CEO</div>
+        <div class="team-bio">Former media buying lead at a top 5 Indian ad agency. Spent 6 years building CPM models for the exact brands that now use OVERDUE creators. Saw the gap from the inside.</div>
+      </div>
+      <div class="team-card">
+        <div class="team-av">SM</div>
+        <div class="team-name">Shreya Menon</div>
+        <div class="team-role">Head of Product</div>
+        <div class="team-bio">Ex-creator with 800K followers on Instagram. Signed 40+ brand deals before pivoting to tech. Built OVERDUE's pricing engine from the first deals she wishes she'd had data for.</div>
+      </div>
+      <div class="team-card">
+        <div class="team-av">RV</div>
+        <div class="team-name">Rohan Varma</div>
+        <div class="team-role">Head of Data</div>
+        <div class="team-bio">Built audience intelligence tools at a Series B adtech startup. Designed OVERDUE's audience scoring model — the same logic that powers how brands value your followers.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-sec">
+    <div class="sec-eyebrow lr" style="margin-bottom:20px">Join OVERDUE</div>
+    <h2 class="lr d1" style="font-family:var(--font-display);font-size:clamp(40px,5vw,72px);font-weight:300;font-style:italic;color:var(--cream);line-height:1.1;margin-bottom:24px;">Walk in with a number.<br><strong style="font-weight:600;color:var(--gold);font-style:normal;">Walk out with a fair deal.</strong></h2>
+    <div class="lr d2" style="display:flex;gap:14px;justify-content:center;margin-top:36px;">
+      <button class="cta-btn" onclick="showApp()" style="padding:14px 36px;font-size:11px;">Enter Platform →</button>
+      <button class="cta-btn ghost" onclick="showPage('home')" style="padding:14px 36px;font-size:11px;">← Back to Home</button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="pub-footer">
+    <div>
+      <div class="foot-logo">OVERDUE</div>
+      <div class="foot-tag">India's Creator Pricing Intelligence Platform · overdue.in</div>
+    </div>
+    <div class="foot-links">
+      <span class="foot-link" onclick="showPage('home')">Home</span>
+      <span class="foot-link" onclick="showPage('about')">About</span>
+      <span class="foot-link" onclick="showApp()">Platform</span>
+      <span class="foot-link" onclick="showToast('📧 hello@overdue.in')">Contact</span>
+    </div>
+  </div>
+</div>
+
+<div class="shell" id="appShell" style="display:none">
+
+  <!-- ── SIDEBAR ── -->
+  <div class="sidebar">
+    <div class="logo-block">
+      <div class="logo">OVERDUE</div>
+      <div class="logo-tag">Creator Intelligence Platform</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-sec">Core</div>
+      <div class="nav-item active" onclick="go('dashboard')"><span class="nav-icon">⬡</span><span class="nav-label">Dashboard</span></div>
+      <div class="nav-item" onclick="go('audience')"><span class="nav-icon">◎</span><span class="nav-label">Audience</span></div>
+      <div class="nav-item" onclick="go('pricing')"><span class="nav-icon">◈</span><span class="nav-label">Pricing Engine</span></div>
+      <div class="nav-sec">Tools</div>
+      <div class="nav-item" onclick="go('ratecard')"><span class="nav-icon">▤</span><span class="nav-label">Rate Card</span></div>
+      <div class="nav-item" onclick="go('deals')"><span class="nav-icon">◉</span><span class="nav-label">Deal Tracker</span></div>
+      <div class="nav-item" onclick="go('connect')"><span class="nav-icon">◌</span><span class="nav-label">Connect Accounts</span></div>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="user-row">
+        <div class="user-av">RK</div>
+        <div>
+          <div class="user-name">Riya Kapoor</div>
+          <div class="user-tier">Micro Plan</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MAIN ── -->
+  <div class="main" id="mainEl">
+
+    <!-- ════ DASHBOARD ════ -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="topbar">
+        <div class="page-title" id="greeting">Good evening, Riya.</div>
+        <div class="topbar-right"><span class="badge-tier">Micro Plan</span></div>
+      </div>
+
+      <!-- Ticker -->
+      <div class="ticker-wrap">
+        <div class="ticker">
+          <span class="ti"><span>↑</span>MACRO CREATORS EARNING 3.4× MORE WITH OVERDUE</span>
+          <span class="ti"><span>✦</span>FINANCE BRANDS PAY 120% PREMIUM FOR METRO AUDIENCES</span>
+          <span class="ti"><span>→</span>AVERAGE DEAL VALUE UP 67% AFTER PLATFORM ADOPTION</span>
+          <span class="ti"><span>◈</span>INDIA'S FIRST CREATOR PRICING INTELLIGENCE LAYER</span>
+          <span class="ti"><span>↑</span>MACRO CREATORS EARNING 3.4× MORE WITH OVERDUE</span>
+          <span class="ti"><span>✦</span>FINANCE BRANDS PAY 120% PREMIUM FOR METRO AUDIENCES</span>
+          <span class="ti"><span>→</span>AVERAGE DEAL VALUE UP 67% AFTER PLATFORM ADOPTION</span>
+          <span class="ti"><span>◈</span>INDIA'S FIRST CREATOR PRICING INTELLIGENCE LAYER</span>
+        </div>
+      </div>
+
+      <div style="padding:28px 32px 48px">
+
+        <!-- Stat cards -->
+        <div class="grid-4" style="margin-bottom:20px">
+          <div class="stat-card su su1">
+            <div class="sc-orb" style="width:90px;height:90px;background:var(--gold);top:-30px;right:-20px;"></div>
+            <div class="card-label">Total Followers</div>
+            <div class="card-value v-gold" id="d-followers">2.4M</div>
+            <div class="card-sub">Across 3 platforms</div>
+            <div class="sc-shine"></div><div class="sc-line"></div>
+          </div>
+          <div class="stat-card su su2">
+            <div class="card-label">Avg Engagement</div>
+            <div class="card-value" id="d-eng">4.8%</div>
+            <div class="card-sub v-green">↑ 0.6% this month</div>
+            <div class="sc-shine"></div><div class="sc-line"></div>
+          </div>
+          <div class="stat-card su su3">
+            <div class="card-label">Deals Logged</div>
+            <div class="card-value" id="d-deals">14</div>
+            <div class="card-sub" id="d-earned">₹38,40,000 total earned</div>
+            <div class="sc-shine"></div><div class="sc-line"></div>
+          </div>
+          <div class="stat-card su su4">
+            <div class="sc-orb" style="width:80px;height:80px;background:var(--blue);bottom:-20px;left:-20px;animation-delay:2s"></div>
+            <div class="card-label">Est. Base Rate</div>
+            <div class="card-value v-gold" id="d-rate">₹1,20,000</div>
+            <div class="card-sub">Per reel · Instagram</div>
+            <div class="sc-shine"></div><div class="sc-line"></div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:20px">
+          <!-- Platforms -->
+          <div class="card su su1">
+            <div class="sec-head">
+              <div class="sec-title">Connected Platforms</div>
+              <div class="sec-action" onclick="go('connect')">+ Connect →</div>
+            </div>
+            <div class="pl-row">
+              <div class="pl-icon">📸</div>
+              <div class="pl-info"><div class="pl-name">Instagram</div><div class="pl-handle">@riyakapoor</div></div>
+              <div style="text-align:right"><div class="pl-stat">1.8M</div><div class="pl-stat-lbl">followers</div></div>
+            </div>
+            <div class="pl-row">
+              <div class="pl-icon">▶</div>
+              <div class="pl-info"><div class="pl-name">YouTube</div><div class="pl-handle">Riya Kapoor</div></div>
+              <div style="text-align:right"><div class="pl-stat">490K</div><div class="pl-stat-lbl">subscribers</div></div>
+            </div>
+            <div class="pl-row">
+              <div class="pl-icon">𝕏</div>
+              <div class="pl-info"><div class="pl-name">Twitter / X</div><div class="pl-handle">@riyakapoor_</div></div>
+              <div style="text-align:right"><div class="pl-stat">124K</div><div class="pl-stat-lbl">followers</div></div>
+            </div>
+          </div>
+
+          <!-- Activity -->
+          <div class="card su su2">
+            <div class="sec-head"><div class="sec-title">Live Activity</div></div>
+            <div id="actFeed">
+              <div class="act-item"><div class="act-dot"></div><div><div class="act-text">Deal logged — <strong>Nykaa Beauty</strong> · ₹3,60,000</div><div class="act-time">Instagram · Reel × 3 · May 2026</div></div></div>
+              <div class="act-item"><div class="act-dot" style="background:var(--blue-2)"></div><div><div class="act-text">Rate card viewed — <strong>CRED partnership team</strong></div><div class="act-time">overdue.in/r/riyakapoor · 2h ago</div></div></div>
+              <div class="act-item"><div class="act-dot" style="background:var(--green-2)"></div><div><div class="act-text">Pricing calculated — <strong>Finance · 8.9L followers</strong></div><div class="act-time">₹4,20,000 recommended · 4h ago</div></div></div>
+              <div class="act-item"><div class="act-dot"></div><div><div class="act-text">Deal logged — <strong>CRED</strong> · ₹2,20,000</div><div class="act-time">Instagram · Reel + Story · Apr 2026</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Insight -->
+        <div class="insight su" style="margin-bottom:20px">
+          <div style="font-size:20px;flex-shrink:0;margin-top:2px">✦</div>
+          <div>
+            <div style="font-size:13px;font-weight:500;color:var(--gold);margin-bottom:6px">Your Audience is a Fintech Goldmine</div>
+            <div class="insight-body">Your audience's <strong style="color:var(--gold)">28% finance interest</strong> is unusually high for a beauty creator. Fintech brands pay <strong style="color:var(--gold)">80–120% above</strong> your standard rate to reach this cross-demographic. Your next CRED or PhonePe collab should be priced at <strong style="color:var(--gold)">₹3,20,000+</strong> for a reel.</div>
+          </div>
+        </div>
+
+        <!-- Recent deals -->
+        <div class="card su">
+          <div class="sec-head">
+            <div class="sec-title">Recent Deals</div>
+            <div class="sec-action" onclick="go('deals')">View all →</div>
+          </div>
+          <table class="tbl">
+            <thead><tr><th>Brand</th><th>Platform</th><th>Content</th><th>Amount</th><th>Date</th><th>Status</th></tr></thead>
+            <tbody id="dashDeals">
+              <tr><td><strong>Nykaa Beauty</strong></td><td>Instagram</td><td>Reel × 3</td><td style="font-family:var(--font-mono);color:var(--gold)">₹3,60,000</td><td style="font-family:var(--font-mono);color:var(--muted)">May 2026</td><td><span class="ds completed">Completed</span></td></tr>
+              <tr><td><strong>CRED</strong></td><td>Instagram</td><td>Reel + Story</td><td style="font-family:var(--font-mono);color:var(--gold)">₹2,20,000</td><td style="font-family:var(--font-mono);color:var(--muted)">Apr 2026</td><td><span class="ds completed">Completed</span></td></tr>
+              <tr><td><strong>Mamaearth</strong></td><td>YouTube</td><td>Integration</td><td style="font-family:var(--font-mono);color:var(--gold)">₹1,80,000</td><td style="font-family:var(--font-mono);color:var(--muted)">Apr 2026</td><td><span class="ds pending">Pending</span></td></tr>
+              <tr><td><strong>PhonePe</strong></td><td>Instagram</td><td>Reel</td><td style="font-family:var(--font-mono);color:var(--gold)">₹3,00,000</td><td style="font-family:var(--font-mono);color:var(--muted)">Mar 2026</td><td><span class="ds completed">Completed</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ AUDIENCE ════ -->
+    <div class="panel" id="panel-audience">
+      <div class="topbar">
+        <div class="page-title">Audience Intelligence</div>
+        <div class="topbar-right">
+          <div class="tog-wrap">
+            <button class="tog-btn on" onclick="audSwitch(this,'ig')">Instagram</button>
+            <button class="tog-btn" onclick="audSwitch(this,'yt')">YouTube</button>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="showToast('↻ Syncing with Instagram API...')">↻ Sync</button>
+        </div>
+      </div>
+      <div style="padding:28px 32px 48px">
+        <div class="grid-4" style="margin-bottom:20px">
+          <div class="stat-card su su1"><div class="card-label">Followers</div><div class="card-value v-gold" id="a-fol">1.8M</div><div class="card-sub v-green">↑ 2.4% this month</div><div class="sc-shine"></div><div class="sc-line"></div></div>
+          <div class="stat-card su su2"><div class="card-label">Avg Eng. Rate</div><div class="card-value" id="a-eng">5.2%</div><div class="card-sub">Above avg (3.1%)</div><div class="sc-shine"></div><div class="sc-line"></div></div>
+          <div class="stat-card su su3"><div class="card-label">Avg Reach</div><div class="card-value" id="a-reach">380K</div><div class="card-sub">Per reel · 30 days</div><div class="sc-shine"></div><div class="sc-line"></div></div>
+          <div class="stat-card su su4"><div class="card-label">Audience Score</div><div class="card-value v-gold">8.4</div><div class="card-sub">Authenticity / 10</div><div class="sc-shine"></div><div class="sc-line"></div></div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:20px">
+          <div class="card su su1">
+            <div class="sec-title" style="margin-bottom:20px">Age Distribution</div>
+            <div class="bar-row"><div class="bar-lbl">13–17</div><div class="bar-track"><div class="bar-fill b" data-w="8"></div></div><div class="bar-pct">8%</div></div>
+            <div class="bar-row"><div class="bar-lbl">18–24</div><div class="bar-track"><div class="bar-fill" data-w="42"></div></div><div class="bar-pct">42%</div></div>
+            <div class="bar-row"><div class="bar-lbl">25–34</div><div class="bar-track"><div class="bar-fill" data-w="30"></div></div><div class="bar-pct">30%</div></div>
+            <div class="bar-row"><div class="bar-lbl">35–44</div><div class="bar-track"><div class="bar-fill b" data-w="14"></div></div><div class="bar-pct">14%</div></div>
+            <div class="bar-row"><div class="bar-lbl">45+</div><div class="bar-track"><div class="bar-fill b" data-w="6"></div></div><div class="bar-pct">6%</div></div>
+          </div>
+          <div class="card su su2">
+            <div class="sec-title" style="margin-bottom:20px">Top Cities</div>
+            <div class="bar-row"><div class="bar-lbl">Mumbai</div><div class="bar-track"><div class="bar-fill" data-w="28"></div></div><div class="bar-pct">28%</div></div>
+            <div class="bar-row"><div class="bar-lbl">Delhi NCR</div><div class="bar-track"><div class="bar-fill" data-w="22"></div></div><div class="bar-pct">22%</div></div>
+            <div class="bar-row"><div class="bar-lbl">Bengaluru</div><div class="bar-track"><div class="bar-fill g" data-w="16"></div></div><div class="bar-pct">16%</div></div>
+            <div class="bar-row"><div class="bar-lbl">Hyderabad</div><div class="bar-track"><div class="bar-fill g" data-w="10"></div></div><div class="bar-pct">10%</div></div>
+            <div class="bar-row"><div class="bar-lbl">Others</div><div class="bar-track"><div class="bar-fill b" data-w="24"></div></div><div class="bar-pct">24%</div></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card su su1">
+            <div class="sec-title" style="margin-bottom:20px">Gender Split</div>
+            <div style="display:flex;align-items:center;gap:28px">
+              <svg width="96" height="96" viewBox="0 0 96 96">
+                <circle cx="48" cy="48" r="36" fill="none" stroke="var(--border)" stroke-width="14"/>
+                <circle cx="48" cy="48" r="36" fill="none" stroke="var(--gold)" stroke-width="14" stroke-dasharray="161 65" transform="rotate(-90 48 48)"/>
+                <circle cx="48" cy="48" r="36" fill="none" stroke="var(--blue-2)" stroke-width="14" stroke-dasharray="65 161" stroke-dashoffset="-161" transform="rotate(-90 48 48)"/>
+              </svg>
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;color:var(--cream-2)"><div style="width:8px;height:8px;border-radius:50%;background:var(--gold)"></div>Female — 72%</div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;color:var(--cream-2)"><div style="width:8px;height:8px;border-radius:50%;background:var(--blue-2)"></div>Male — 25%</div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--cream-2)"><div style="width:8px;height:8px;border-radius:50%;background:var(--muted)"></div>Other — 3%</div>
+              </div>
+            </div>
+          </div>
+          <div class="card su su2">
+            <div class="sec-title" style="margin-bottom:20px">Interest Clusters</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px">
+              <span style="padding:6px 14px;border-radius:20px;background:var(--gold-glow);border:1px solid var(--gold-dim);color:var(--gold);font-size:11px;font-family:var(--font-mono)">Beauty · 68%</span>
+              <span style="padding:6px 14px;border-radius:20px;background:rgba(91,140,204,0.1);border:1px solid rgba(91,140,204,0.3);color:var(--blue-2);font-size:11px;font-family:var(--font-mono)">Fashion · 61%</span>
+              <span style="padding:6px 14px;border-radius:20px;background:rgba(76,175,125,0.1);border:1px solid rgba(76,175,125,0.3);color:var(--green-2);font-size:11px;font-family:var(--font-mono)">Wellness · 44%</span>
+              <span style="padding:6px 14px;border-radius:20px;background:var(--surface-3);border:1px solid var(--border-2);color:var(--muted-2);font-size:11px;font-family:var(--font-mono)">Travel · 38%</span>
+              <span style="padding:6px 14px;border-radius:20px;background:var(--surface-3);border:1px solid var(--border-2);color:var(--muted-2);font-size:11px;font-family:var(--font-mono)">Food · 34%</span>
+              <span style="padding:6px 14px;border-radius:20px;background:var(--gold-glow);border:1px solid var(--gold-dim);color:var(--gold);font-size:11px;font-family:var(--font-mono)">Finance · 28%</span>
+            </div>
+            <div class="insight">
+              <div style="font-size:18px;flex-shrink:0">✦</div>
+              <div class="insight-body">Your 28% finance interest is <strong style="color:var(--gold)">disproportionately high</strong> for a beauty creator. Fintech brands will pay 80–120% above your standard rate for this cross-demographic access.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ PRICING ════ -->
+    <div class="panel" id="panel-pricing">
+      <div class="topbar"><div class="page-title">Pricing Engine</div></div>
+      <div style="padding:28px 32px 48px">
+        <div class="grid-2">
+          <div>
+            <div class="card" style="margin-bottom:18px">
+              <div class="sec-title" style="margin-bottom:20px">Calculate Your Rate</div>
+              <div class="form-row">
+                <label>Platform</label>
+                <div class="chips">
+                  <div class="chip on" onclick="selChip(this,'p')">Instagram</div>
+                  <div class="chip" onclick="selChip(this,'p')">YouTube</div>
+                  <div class="chip" onclick="selChip(this,'p')">Twitter</div>
+                  <div class="chip" onclick="selChip(this,'p')">LinkedIn</div>
+                  <div class="chip" onclick="selChip(this,'p')">Moj</div>
+                </div>
+              </div>
+              <div class="form-row">
+                <label>Content Type</label>
+                <div class="chips">
+                  <div class="chip on" onclick="selChip(this,'c')">Reel</div>
+                  <div class="chip" onclick="selChip(this,'c')">Post</div>
+                  <div class="chip" onclick="selChip(this,'c')">Story</div>
+                  <div class="chip" onclick="selChip(this,'c')">Video</div>
+                  <div class="chip" onclick="selChip(this,'c')">Carousel</div>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="form-row"><label>Follower Count</label><input type="number" id="fol" placeholder="e.g. 1800000" value="1800000"></div>
+                <div class="form-row"><label>Engagement Rate (%)</label><input type="number" id="eng" value="5.2" step="0.1"></div>
+              </div>
+              <div class="form-row"><label>Brand Industry</label>
+                <select id="ind">
+                  <option value="beauty">Beauty / Skincare</option>
+                  <option value="fashion">Fashion</option>
+                  <option value="finance">Finance / Fintech</option>
+                  <option value="fmcg">FMCG</option>
+                  <option value="edtech">EdTech</option>
+                  <option value="gaming">Gaming</option>
+                  <option value="travel">Travel</option>
+                  <option value="health">Health / Wellness</option>
+                  <option value="auto">Auto</option>
+                  <option value="real_estate">Real Estate</option>
+                </select>
+              </div>
+              <div class="form-grid">
+                <div class="form-row"><label>Usage Rights</label><select id="usage"><option value="no">No usage rights</option><option value="yes">Yes — brand reuse</option></select></div>
+                <div class="form-row"><label>Exclusivity</label><select id="excl"><option value="no">No exclusivity</option><option value="yes">Category lock</option></select></div>
+              </div>
+              <button class="btn btn-gold" style="width:100%" onclick="calcPrice()">Calculate My Rate →</button>
+            </div>
+
+            <div class="card">
+              <div class="sec-title" style="margin-bottom:16px">Market Benchmarks</div>
+              <table class="tbl">
+                <thead><tr><th>Tier</th><th>Reel</th><th>Story</th></tr></thead>
+                <tbody>
+                  <tr><td>Nano (1K–10K)</td><td style="font-family:var(--font-mono);color:var(--gold)">₹2K–8K</td><td style="font-family:var(--font-mono);color:var(--muted)">₹500–2K</td></tr>
+                  <tr><td>Micro (10K–100K)</td><td style="font-family:var(--font-mono);color:var(--gold)">₹15K–60K</td><td style="font-family:var(--font-mono);color:var(--muted)">₹3K–10K</td></tr>
+                  <tr><td>Macro (100K–1M)</td><td style="font-family:var(--font-mono);color:var(--gold)">₹80K–3L</td><td style="font-family:var(--font-mono);color:var(--muted)">₹15K–40K</td></tr>
+                  <tr><td style="color:var(--gold)">Mega (1M+)</td><td style="font-family:var(--font-mono);color:var(--gold)">₹3L–25L+</td><td style="font-family:var(--font-mono);color:var(--muted)">₹40K–1L</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <div class="result-block show" id="priceResult">
+              <div class="price-hero">
+                <div class="ph-label">Recommended Rate</div>
+                <div class="ph-value" id="r-price">₹1,44,000</div>
+                <div class="ph-range" id="r-range">Range: ₹96,000 — ₹2,88,000</div>
+              </div>
+              <div style="margin-top:20px;padding-top:18px;border-top:1px solid var(--border)">
+                <div class="card-label" style="margin-bottom:12px">Breakdown</div>
+                <div class="bd-grid" id="bdGrid">
+                  <div class="bd-item"><div class="bd-key">Base (CPM × Fol)</div><div class="bd-val">₹1,26,000</div></div>
+                  <div class="bd-item"><div class="bd-key">Platform Mult.</div><div class="bd-val">1.0×</div></div>
+                  <div class="bd-item"><div class="bd-key">Content Mult.</div><div class="bd-val">1.2×</div></div>
+                  <div class="bd-item"><div class="bd-key">Industry Mult.</div><div class="bd-val">1.2×</div></div>
+                  <div class="bd-item"><div class="bd-key">Engagement Bonus</div><div class="bd-val">+11%</div></div>
+                  <div class="bd-item"><div class="bd-key">Add-ons</div><div class="bd-val">—</div></div>
+                </div>
+              </div>
+              <div class="insight" style="margin-top:20px">
+                <div style="font-size:18px;flex-shrink:0">✦</div>
+                <div class="insight-body" id="r-insight">Beauty brands pay a 20% premium for your profile. Your audience beauty interest cluster is above category average.</div>
+              </div>
+              <div style="margin-top:18px;display:flex;gap:10px">
+                <button class="btn btn-gold" onclick="saveToRC()">Save to Rate Card</button>
+                <button class="btn btn-outline" onclick="go('ratecard')">View Rate Card →</button>
+              </div>
+            </div>
+
+            <div class="card" id="batchCard" style="margin-top:18px">
+              <div class="sec-title" style="margin-bottom:16px">All Content Types</div>
+              <table class="tbl" id="batchTbl">
+                <thead><tr><th>Content Type</th><th>Recommended</th><th>Range</th></tr></thead>
+                <tbody>
+                  <tr><td>Reel</td><td style="font-family:var(--font-mono);color:var(--gold)">₹1,44,000</td><td style="font-family:var(--font-mono);color:var(--muted)">₹96K – ₹2.88L</td></tr>
+                  <tr><td>Post</td><td style="font-family:var(--font-mono);color:var(--gold)">₹96,000</td><td style="font-family:var(--font-mono);color:var(--muted)">₹64K – ₹1.92L</td></tr>
+                  <tr><td>Story</td><td style="font-family:var(--font-mono);color:var(--gold)">₹40,000</td><td style="font-family:var(--font-mono);color:var(--muted)">₹26K – ₹80K</td></tr>
+                  <tr><td>Carousel</td><td style="font-family:var(--font-mono);color:var(--gold)">₹1,08,000</td><td style="font-family:var(--font-mono);color:var(--muted)">₹72K – ₹2.16L</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ RATE CARD ════ -->
+    <div class="panel" id="panel-ratecard">
+      <div class="topbar">
+        <div class="page-title">Rate Card & Media Kit</div>
+        <div class="topbar-right">
+          <button class="btn btn-outline btn-sm" onclick="cpyLink()">Copy Link</button>
+          <button class="btn btn-gold btn-sm" onclick="showToast('📄 PDF export — connect backend to enable')">Export PDF</button>
+        </div>
+      </div>
+      <div style="padding:28px 32px 48px">
+        <div class="grid-2">
+          <div class="card">
+            <div class="sec-title" style="margin-bottom:18px">Customise Your Card</div>
+            <div class="form-row"><label>Your Name</label><input type="text" id="rc-name" value="Riya Kapoor" oninput="upRC()"></div>
+            <div class="form-row"><label>Handle</label><input type="text" id="rc-handle" value="@riyakapoor" oninput="upRC()"></div>
+            <div class="form-row"><label>Category / Niche</label><input type="text" id="rc-niche" value="Beauty · Lifestyle · Wellness" oninput="upRC()"></div>
+            <div class="form-row"><label>One-line Bio</label><input type="text" id="rc-bio" value="India's most trusted beauty creator | 2.4M across platforms" oninput="upRC()"></div>
+            <div class="form-grid">
+              <div class="form-row"><label>IG Reel</label><input type="text" id="rc-reel" value="₹1,20,000 – ₹1,80,000" oninput="upRC()"></div>
+              <div class="form-row"><label>IG Post</label><input type="text" id="rc-post" value="₹60,000 – ₹90,000" oninput="upRC()"></div>
+              <div class="form-row"><label>Story</label><input type="text" id="rc-story" value="₹20,000 – ₹35,000" oninput="upRC()"></div>
+              <div class="form-row"><label>YouTube Integration</label><input type="text" id="rc-yt" value="₹2,00,000 – ₹3,50,000" oninput="upRC()"></div>
+            </div>
+            <button class="btn btn-gold" onclick="showToast('✦ Rate card saved — overdue.in/r/riyakapoor')">Save Rate Card</button>
+          </div>
+
+          <div class="rc-preview">
+            <div style="font-family:var(--font-display);font-size:28px;font-style:italic;color:var(--cream);margin-bottom:4px" id="rcp-name">Riya Kapoor</div>
+            <div style="font-size:11px;font-family:var(--font-mono);color:var(--gold)" id="rcp-handle">@riyakapoor · Beauty · Lifestyle · Wellness</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:6px;font-family:var(--font-mono)" id="rcp-bio">India's most trusted beauty creator | 2.4M across platforms</div>
+            <div style="display:flex;gap:24px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+              <div><div class="card-label">Followers</div><div style="font-family:var(--font-display);font-size:20px;color:var(--cream)">2.4M</div></div>
+              <div><div class="card-label">Engagement</div><div style="font-family:var(--font-display);font-size:20px;color:var(--cream)">5.2%</div></div>
+              <div><div class="card-label">Avg Reach</div><div style="font-family:var(--font-display);font-size:20px;color:var(--cream)">380K</div></div>
+            </div>
+            <div class="rc-grid">
+              <div class="rc-item"><div class="rc-type">IG Reel</div><div class="rc-price" id="rcp-reel">₹1,20,000 – ₹1,80,000</div></div>
+              <div class="rc-item"><div class="rc-type">IG Post</div><div class="rc-price" id="rcp-post">₹60,000 – ₹90,000</div></div>
+              <div class="rc-item"><div class="rc-type">Story</div><div class="rc-price" id="rcp-story">₹20,000 – ₹35,000</div></div>
+              <div class="rc-item"><div class="rc-type">YouTube</div><div class="rc-price" id="rcp-yt">₹2,00,000 – ₹3,50,000</div></div>
+              <div class="rc-item" style="grid-column:span 2"><div class="rc-type">Ambassador</div><div class="rc-price" style="font-size:16px">Negotiable · Min. 3 months</div></div>
+            </div>
+            <div style="font-size:9px;font-family:var(--font-mono);color:var(--muted);margin-top:14px;padding-top:14px;border-top:1px solid var(--border);letter-spacing:0.1em;text-transform:uppercase">Powered by OVERDUE · overdue.in · Rates exclusive of GST</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ DEALS ════ -->
+    <div class="panel" id="panel-deals">
+      <div class="topbar">
+        <div class="page-title">Deal Tracker</div>
+        <div class="topbar-right"><button class="btn btn-gold btn-sm" onclick="togAdd()">+ Log Deal</button></div>
+      </div>
+      <div style="padding:28px 32px 48px">
+
+        <div class="card" id="addCard" style="display:none;margin-bottom:20px;border-color:var(--gold-dim)">
+          <div class="sec-title" style="margin-bottom:18px">Log a New Deal</div>
+          <div class="form-grid">
+            <div class="form-row"><label>Brand Name</label><input type="text" id="d-brand" placeholder="e.g. Nykaa"></div>
+            <div class="form-row"><label>Amount (₹)</label><input type="number" id="d-amt" placeholder="e.g. 150000"></div>
+            <div class="form-row"><label>Platform</label><select id="d-plat"><option>Instagram</option><option>YouTube</option><option>Twitter</option><option>LinkedIn</option></select></div>
+            <div class="form-row"><label>Content Type</label><select id="d-type"><option>Reel</option><option>Post</option><option>Story</option><option>Video</option><option>Carousel</option></select></div>
+            <div class="form-row"><label>Industry</label><select id="d-ind"><option>Beauty</option><option>Fashion</option><option>Finance</option><option>FMCG</option><option>EdTech</option><option>Gaming</option><option>Health</option><option>Auto</option></select></div>
+            <div class="form-row"><label>Status</label><select id="d-stat"><option value="completed">Completed</option><option value="pending">Pending</option><option value="cancelled">Cancelled</option></select></div>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-gold" onclick="addDeal()">Save Deal</button>
+            <button class="btn btn-outline" onclick="togAdd()">Cancel</button>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom:20px">
+          <div class="stat-card su su1"><div class="card-label">Total Deals</div><div class="card-value" id="dt-count">14</div><div class="sc-shine"></div><div class="sc-line"></div></div>
+          <div class="stat-card su su2"><div class="card-label">Total Earned</div><div class="card-value v-gold" id="dt-earned">₹38.4L</div><div class="sc-shine"></div><div class="sc-line"></div></div>
+          <div class="stat-card su su3"><div class="card-label">Avg Deal Value</div><div class="card-value" id="dt-avg">₹2.74L</div><div class="sc-shine"></div><div class="sc-line"></div></div>
+          <div class="stat-card su su4"><div class="card-label">Top Industry</div><div class="card-value" style="font-size:22px" id="dt-top">Beauty</div><div class="sc-shine"></div><div class="sc-line"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="tabs">
+            <div class="tab on" onclick="filterDeals(this,null)">All Deals</div>
+            <div class="tab" onclick="filterDeals(this,'Instagram')">Instagram</div>
+            <div class="tab" onclick="filterDeals(this,'YouTube')">YouTube</div>
+          </div>
+          <table class="tbl">
+            <thead><tr><th>Brand</th><th>Platform</th><th>Type</th><th>Industry</th><th>Amount</th><th>Status</th></tr></thead>
+            <tbody id="dealsTbl"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ CONNECT ════ -->
+    <div class="panel" id="panel-connect">
+      <div class="topbar"><div class="page-title">Connect Social Accounts</div></div>
+      <div style="padding:28px 32px 48px;max-width:600px">
+        <p style="font-size:13px;color:var(--muted-2);margin-bottom:28px;line-height:1.8">Connect your accounts so OVERDUE can pull real follower counts, engagement rates, and audience data. Read-only access — we never post on your behalf.</p>
+
+        <div class="cp su su1">
+          <div class="cp-icon">📸</div>
+          <div class="cp-info"><div class="cp-name">Instagram</div><div class="cp-desc" id="ig-desc">Not connected · followers, engagement, audience</div></div>
+          <div class="dot-status on" id="ig-dot"></div>
+          <button class="btn btn-outline btn-sm" id="ig-btn" onclick="showToast('↗ Redirecting to Instagram OAuth...')">Reconnect</button>
+        </div>
+
+        <div class="cp su su2">
+          <div class="cp-icon">▶</div>
+          <div class="cp-info"><div class="cp-name">YouTube</div><div class="cp-desc" id="yt-desc">Not connected · subscribers, views, analytics</div></div>
+          <div class="dot-status" id="yt-dot"></div>
+          <button class="btn btn-gold btn-sm" onclick="showToast('↗ Redirecting to Google OAuth...')">Connect</button>
+        </div>
+
+        <div class="cp su su3" style="opacity:0.4">
+          <div class="cp-icon">𝕏</div>
+          <div class="cp-info"><div class="cp-name">Twitter / X</div><div class="cp-desc">Coming soon</div></div>
+          <div class="dot-status"></div>
+          <button class="btn btn-outline btn-sm" disabled>Soon</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="card su">
+          <div class="card-label" style="margin-bottom:12px">Enter Manually</div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:18px;line-height:1.6">Don't have a business account yet? Enter your stats manually — we'll use them for pricing calculations.</p>
+          <div class="form-grid">
+            <div class="form-row"><label>Instagram Handle</label><input type="text" id="m-ig-h" placeholder="@yourhandle"></div>
+            <div class="form-row"><label>Followers</label><input type="number" id="m-ig-f" placeholder="500000"></div>
+            <div class="form-row"><label>YouTube Channel</label><input type="text" id="m-yt-h" placeholder="Your Channel"></div>
+            <div class="form-row"><label>Subscribers</label><input type="number" id="m-yt-f" placeholder="100000"></div>
+          </div>
+          <button class="btn btn-gold" onclick="showToast('✦ Manual accounts saved')">Save Accounts</button>
+        </div>
+
+        <div style="margin-top:18px;padding:14px;background:var(--surface-3);border-radius:6px;font-size:10px;color:var(--muted);font-family:var(--font-mono);line-height:2;letter-spacing:0.05em">
+          🔒 READ-ONLY PERMISSIONS ONLY &nbsp;·&nbsp; NO POSTING EVER &nbsp;·&nbsp; DISCONNECT ANYTIME
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── PAGE ROUTER ──────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('visible'));
+  const pg = document.getElementById('page-' + name);
+  if (pg) {
+    pg.classList.add('visible');
+    pg.scrollTo ? pg.scrollTo(0, 0) : window.scrollTo(0, 0);
+    setTimeout(() => initLandingReveal(pg), 100);
+  }
+  document.getElementById('appShell').style.display = 'none';
+}
+
+function showApp() {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('visible'));
+  document.getElementById('appShell').style.display = 'flex';
+  animBars();
+}
+
+function scrollTo(selector) {
+  const el = document.querySelector(selector);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Scroll reveal for landing pages
+function initLandingReveal(container) {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+  }, { threshold: 0.07, rootMargin: '0px 0px -40px 0px' });
+  (container || document).querySelectorAll('.lr,.lr-l,.lr-r').forEach(el => {
+    el.classList.remove('in');
+    obs.observe(el);
+  });
+  // Immediately reveal elements already in view
+  setTimeout(() => {
+    (container || document).querySelectorAll('.lr,.lr-l,.lr-r').forEach(el => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight) el.classList.add('in');
+    });
+  }, 80);
+}
+
+// Sticky nav on scroll
+function initStickyNav() {
+  const pages = document.querySelectorAll('.page');
+  pages.forEach(pg => {
+    pg.addEventListener('scroll', () => {
+      const nav = pg.querySelector('.pub-nav');
+      if (nav) nav.classList.toggle('scrolled', pg.scrollTop > 60);
+    });
+  });
+}
+
+// Animate count-up numbers when in view
+function initCounters(container) {
+  const nums = (container || document).querySelectorAll('.count-num[data-target]');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el = e.target;
+      const target = parseFloat(el.getAttribute('data-target'));
+      const prefix = el.getAttribute('data-prefix') || '';
+      const suffix = el.getAttribute('data-suffix') || '';
+      const dur = 1400;
+      const start = Date.now();
+      function tick() {
+        const p = Math.min((Date.now() - start) / dur, 1);
+        const ease = 1 - Math.pow(1 - p, 3);
+        const val = target * ease;
+        el.textContent = prefix + (Number.isInteger(target) ? Math.round(val).toLocaleString('en-IN') : val.toFixed(1)) + suffix;
+        if (p < 1) requestAnimationFrame(tick);
+      }
+      tick();
+      obs.unobserve(el);
+    });
+  }, { threshold: 0.3 });
+  nums.forEach(n => obs.observe(n));
+}
+
+// Init on load
+initStickyNav();
+setTimeout(() => {
+  initLandingReveal(document.getElementById('page-home'));
+  initCounters();
+}, 150);
+
+
+// ─── DIAMOND CURSOR ───────────────────────────
+const cur=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
+let mx=window.innerWidth/2,my=window.innerHeight/2,rx=mx,ry=my;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+(function raf(){
+  rx+=(mx-rx)*0.14; ry+=(my-ry)*0.14;
+  ring.style.left=rx+'px'; ring.style.top=ry+'px';
+  requestAnimationFrame(raf);
+})();
+document.querySelectorAll('button,.nav-item,.chip,.stat-card,.rc-item,.cp,.tab,.tog-btn,.sec-action,.cta-btn,.nav-link').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('cur-big'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('cur-big'));
+});
+
+// ─── PARTICLE CANVAS ──────────────────────────
+const cv=document.getElementById('bgCanvas'),cx=cv.getContext('2d');
+let W,H,pts=[];
+function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+resize();window.addEventListener('resize',resize);
+for(let i=0;i<80;i++) pts.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:Math.random()*1.4+.3,gold:Math.random()>.65});
+(function draw(){
+  cx.clearRect(0,0,W,H);
+  pts.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+    cx.beginPath();cx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    cx.fillStyle=p.gold?`rgba(200,164,74,${p.r*.25})`:`rgba(240,236,224,${p.r*.1})`;cx.fill();
+  });
+  for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+    const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
+    if(d<110){cx.beginPath();cx.moveTo(pts[i].x,pts[i].y);cx.lineTo(pts[j].x,pts[j].y);cx.strokeStyle=`rgba(200,164,74,${(1-d/110)*.07})`;cx.lineWidth=.5;cx.stroke();}
+  }
+  requestAnimationFrame(draw);
+})();
+
+// ─── GREETING ─────────────────────────────────
+const h=new Date().getHours();
+const greetEl = document.getElementById('greeting');
+if(greetEl) greetEl.textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', Riya.';
+
+// ─── NAV ──────────────────────────────────────
+function go(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{if((n.getAttribute('onclick')||'').includes("'"+id+"'"))n.classList.add('active');});
+  document.getElementById('mainEl').scrollTo({top:0,behavior:'smooth'});
+  // Animate bars after panel switch
+  if(id==='audience') setTimeout(animBars,200);
+}
+
+// ─── BARS ─────────────────────────────────────
+function animBars(){
+  document.querySelectorAll('.bar-fill').forEach(b=>{
+    const w=b.getAttribute('data-w')||'0';
+    b.style.width='0';
+    setTimeout(()=>b.style.width=w+'%',50);
+  });
+}
+// Animate on load for audience if visible
+setTimeout(animBars,400);
+
+// ─── CHIPS ────────────────────────────────────
+let selP='instagram',selC='reel';
+function selChip(el,g){
+  el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  if(g==='p')selP=el.textContent.toLowerCase().trim();
+  if(g==='c')selC=el.textContent.toLowerCase().trim();
+}
+
+// ─── AUDIENCE SWITCH ──────────────────────────
+const audData={
+  ig:{fol:'1.8M',eng:'5.2%',reach:'380K'},
+  yt:{fol:'490K',eng:'3.8%',reach:'120K'}
+};
+function audSwitch(el,k){
+  el.parentElement.querySelectorAll('.tog-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  const d=audData[k];
+  document.getElementById('a-fol').textContent=d.fol;
+  document.getElementById('a-eng').textContent=d.eng;
+  document.getElementById('a-reach').textContent=d.reach;
+}
+
+// ─── PRICING ENGINE ───────────────────────────
+const PM={instagram:1.0,youtube:1.5,twitter:0.6,linkedin:1.3,moj:0.7};
+const CM={reel:1.2,post:0.8,story:0.5,video:1.5,carousel:0.9};
+const IM={beauty:1.2,fashion:1.1,finance:1.6,fmcg:1.0,edtech:1.4,gaming:1.3,travel:1.0,health:1.2,auto:1.3,real_estate:1.5};
+const II={beauty:'Beauty brands pay a 20% premium for your profile. Your audience beauty interest cluster is above category average.',finance:'Fintech brands pay 60–120% above standard rates for cross-demographic audiences with finance interest.',fashion:'Fashion brands value visual content. Your Mumbai + Delhi concentration is ideal for fashion geo-targeting.',fmcg:'FMCG brands value reach over niche — your total follower count is the primary pricing lever.',edtech:'EdTech brands pay a 40% premium. Working professional age segments (25–34) align with their targets.',gaming:'Gaming brands pay a 30% premium. Cross-gender audiences are particularly valuable here.',travel:'Travel brands reward reach + city diversity. Multi-metro presence commands higher rates.',health:'Health / Wellness brands pay a 20% premium for aligned interest audiences.',auto:'Auto brands pay a 30% premium but often favour male-skewed audiences.',real_estate:'Real estate brands pay a 50% premium for the 25–40 age segment.'};
+
+function cr(fol,p,c,ind,eng,usage,excl){
+  let cpm;
+  if(fol<10000)cpm={mn:1000,mid:2000,mx:3500};
+  else if(fol<100000)cpm={mn:800,mid:1500,mx:2500};
+  else if(fol<1000000)cpm={mn:600,mid:1000,mx:1800};
+  else cpm={mn:400,mid:700,mx:1200};
+  const pM=PM[p]||1,cM=CM[c]||1,iM=IM[ind]||1;
+  const eB=Math.max(0,(eng-3)*0.05);
+  let price=(fol/1000)*cpm.mid*pM*cM*iM*(1+eB);
+  if(usage)price*=1.25;if(excl)price*=1.40;
+  return{rec:Math.round(price),min:Math.round((fol/1000)*cpm.mn*pM*cM*iM),max:Math.round((fol/1000)*cpm.mx*pM*cM*iM*(usage?1.25:1)*(excl?1.40:1)),base:Math.round((fol/1000)*cpm.mid),pM,cM,iM,eB:Math.round(eB*100)};
+}
+function fmt(n){return'₹'+Math.round(n).toLocaleString('en-IN');}
+
+function calcPrice(){
+  const fol=parseInt(document.getElementById('fol').value);
+  const eng=parseFloat(document.getElementById('eng').value)||3.5;
+  const ind=document.getElementById('ind').value;
+  const usage=document.getElementById('usage').value==='yes';
+  const excl=document.getElementById('excl').value==='yes';
+  if(!fol){showToast('⚠ Please enter your follower count');return;}
+  const r=cr(fol,selP,selC,ind,eng,usage,excl);
+  // Animate price
+  document.getElementById('r-price').style.opacity='0';
+  setTimeout(()=>{
+    document.getElementById('r-price').textContent=fmt(r.rec);
+    document.getElementById('r-price').style.opacity='1';
+    document.getElementById('r-price').style.transition='opacity 0.4s';
+  },150);
+  document.getElementById('r-range').textContent='Range: '+fmt(r.min)+' — '+fmt(r.max);
+  document.getElementById('r-insight').textContent=II[ind]||'';
+  document.getElementById('bdGrid').innerHTML=[
+    {k:'Base (CPM × Fol)',v:fmt(r.base)},
+    {k:'Platform Mult.',v:r.pM+'×'},
+    {k:'Content Mult.',v:r.cM+'×'},
+    {k:'Industry Mult.',v:r.iM+'×'},
+    {k:'Engagement Bonus',v:'+'+r.eB+'%'},
+    {k:'Add-ons',v:(usage?'+25% Usage ':' ')+(excl?'+40% Excl.':'—')},
+  ].map(b=>`<div class="bd-item"><div class="bd-key">${b.k}</div><div class="bd-val">${b.v}</div></div>`).join('');
+  document.getElementById('priceResult').classList.add('show');
+  // Batch table
+  const types=['reel','post','story','video','carousel'];
+  document.getElementById('batchTbl').innerHTML='<thead><tr><th>Content Type</th><th>Recommended</th><th>Range</th></tr></thead><tbody>'+
+    types.map(t=>{const x=cr(fol,selP,t,ind,eng,usage,excl);return`<tr><td style="text-transform:capitalize">${t}</td><td style="font-family:var(--font-mono);color:var(--gold)">${fmt(x.rec)}</td><td style="font-family:var(--font-mono);color:var(--muted)">${fmt(x.min)} – ${fmt(x.max)}</td></tr>`;}).join('')+'</tbody>';
+}
+
+function saveToRC(){
+  const p=document.getElementById('r-price').textContent;
+  document.getElementById('rc-reel').value=p;
+  document.getElementById('rcp-reel').textContent=p;
+  showToast('✦ Rate saved to Rate Card');
+  setTimeout(()=>go('ratecard'),800);
+}
+
+// ─── RATE CARD ────────────────────────────────
+function upRC(){
+  document.getElementById('rcp-name').textContent=document.getElementById('rc-name').value;
+  document.getElementById('rcp-handle').textContent=document.getElementById('rc-handle').value+' · '+document.getElementById('rc-niche').value;
+  document.getElementById('rcp-bio').textContent=document.getElementById('rc-bio').value;
+  document.getElementById('rcp-reel').textContent=document.getElementById('rc-reel').value||'—';
+  document.getElementById('rcp-post').textContent=document.getElementById('rc-post').value||'—';
+  document.getElementById('rcp-story').textContent=document.getElementById('rc-story').value||'—';
+  document.getElementById('rcp-yt').textContent=document.getElementById('rc-yt').value||'—';
+}
+function cpyLink(){
+  navigator.clipboard.writeText('https://www.overdue.in/r/riyakapoor').catch(()=>{});
+  showToast('🔗 Rate card link copied — overdue.in/r/riyakapoor');
+}
+
+// ─── DEALS ────────────────────────────────────
+let deals=[
+  {brand:'Nykaa Beauty',platform:'Instagram',type:'Reel',industry:'Beauty',amount:360000,status:'completed'},
+  {brand:'CRED',platform:'Instagram',type:'Reel',industry:'Finance',amount:220000,status:'completed'},
+  {brand:'Mamaearth',platform:'YouTube',type:'Video',industry:'Beauty',amount:180000,status:'pending'},
+  {brand:'PhonePe',platform:'Instagram',type:'Reel',industry:'Finance',amount:300000,status:'completed'},
+  {brand:'Bewakoof',platform:'Instagram',type:'Post',industry:'Fashion',amount:90000,status:'completed'},
+  {brand:'Sugar Cosmetics',platform:'YouTube',type:'Video',industry:'Beauty',amount:250000,status:'completed'},
+  {brand:'Unacademy',platform:'Instagram',type:'Story',industry:'EdTech',amount:45000,status:'completed'},
+];
+let dealFilter=null;
+
+function renderDeals(){
+  const list=dealFilter?deals.filter(d=>d.platform===dealFilter):deals;
+  document.getElementById('dealsTbl').innerHTML=list.length
+    ?list.map((d,i)=>`<tr style="animation:slideUp .3s var(--ease-out) ${i*.04}s both">
+      <td><strong>${d.brand}</strong></td>
+      <td style="color:var(--muted-2)">${d.platform}</td>
+      <td style="color:var(--muted-2)">${d.type}</td>
+      <td style="color:var(--muted-2)">${d.industry}</td>
+      <td style="font-family:var(--font-mono);color:var(--gold)">${fmt(d.amount)}</td>
+      <td><span class="ds ${d.status}">${d.status}</span></td>
+    </tr>`).join('')
+    :'<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:28px;font-family:var(--font-mono);font-size:11px">No deals for this filter</td></tr>';
+  // Stats
+  const total=deals.length;
+  const earned=deals.filter(d=>d.status==='completed').reduce((s,d)=>s+d.amount,0);
+  const avg=total?Math.round(earned/total):0;
+  const topInd=Object.entries(deals.reduce((a,d)=>{a[d.industry]=(a[d.industry]||0)+1;return a;},{})).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—';
+  document.getElementById('dt-count').textContent=total;
+  document.getElementById('dt-earned').textContent='₹'+(earned/100000).toFixed(1)+'L';
+  document.getElementById('dt-avg').textContent=avg?'₹'+(avg/100000).toFixed(2)+'L':'—';
+  document.getElementById('dt-top').textContent=topInd;
+}
+renderDeals();
+
+function filterDeals(el,f){
+  el.parentElement.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');dealFilter=f;renderDeals();
+}
+function togAdd(){
+  const c=document.getElementById('addCard');
+  c.style.display=c.style.display==='none'?'block':'none';
+  if(c.style.display==='block') c.style.animation='panelIn .3s var(--ease-out)';
+}
+function addDeal(){
+  const brand=document.getElementById('d-brand').value.trim();
+  const amount=parseFloat(document.getElementById('d-amt').value);
+  if(!brand||!amount){showToast('⚠ Brand and amount required');return;}
+  deals.unshift({
+    brand, platform:document.getElementById('d-plat').value,
+    type:document.getElementById('d-type').value,
+    industry:document.getElementById('d-ind').value,
+    amount, status:document.getElementById('d-stat').value
+  });
+  renderDeals(); togAdd();
+  showToast('✦ Deal logged — '+brand+' · '+fmt(amount));
+  document.getElementById('d-brand').value='';
+  document.getElementById('d-amt').value='';
+}
+
+// ─── TOAST ────────────────────────────────────
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.style.display='block';
+  clearTimeout(window._tt);
+  window._tt=setTimeout(()=>t.style.display='none',3200);
+}
+</script>
+</body>
+</html>
